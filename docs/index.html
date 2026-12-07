@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Panel de Buscalin</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔎</text></svg>">
 <meta name="description" content="Alertas de ofertas laborales en Telegram: instalación y configuración sin programar.">
 <style>
   :root {
@@ -124,6 +125,28 @@
   .links { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; margin-top: 12px; }
   .links .btn { justify-content: flex-start; white-space: nowrap; }
   .theme-toggle { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 10px; padding: 6px 10px; cursor: pointer; font: inherit; }
+  /* --- CV --- */
+  .drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center;
+    border: 2px dashed var(--border); border-radius: 12px; padding: 22px 16px; cursor: pointer; font-weight: 600; background: var(--surface-2); }
+  .drop:hover, .drop.over { border-color: var(--accent); background: var(--accent-soft); }
+  .drop .hint { font-weight: 400; }
+  .cv-grid { display: grid; grid-template-columns: 150px 1fr; gap: 20px; align-items: start; margin: 16px 0; }
+  @media (max-width: 600px) { .cv-grid { grid-template-columns: 1fr; justify-items: center; } }
+  .gauge { --p: 0; --c: var(--accent); width: 140px; height: 140px; border-radius: 50%; display: grid; place-items: center;
+    background: conic-gradient(var(--c) calc(var(--p) * 1%), var(--surface-2) 0); }
+  .gauge > div { width: 108px; height: 108px; border-radius: 50%; background: var(--surface); display: grid; place-content: center; text-align: center; }
+  .gauge .num { font-size: 30px; font-weight: 800; line-height: 1; }
+  .gauge .lbl { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  ul.checks { list-style: none; padding: 0; margin: 8px 0 0; }
+  ul.checks li { padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 15px; }
+  ul.checks li:last-child { border-bottom: 0; }
+  ul.checks .tip { display: block; color: var(--muted); font-size: 14px; margin: 2px 0 0 26px; }
+  dl.perfil { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 8px 0 14px; }
+  dl.perfil dt { color: var(--muted); }
+  dl.perfil dd { margin: 0; font-weight: 600; }
+  @media (max-width: 600px) { dl.perfil { grid-template-columns: 1fr; gap: 0; } dl.perfil dd { margin-bottom: 10px; } }
+  details.ia { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-top: 16px; }
+  details.ia summary { cursor: pointer; font-weight: 700; }
   .pill { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); }
 </style>
 </head>
@@ -272,7 +295,7 @@
 
     <li class="card">
       <h2>Elegir qué buscar</h2>
-      <p>Indicá puestos, zonas y filtros con un formulario. Al final se guarda en tu repositorio con copiar y pegar.</p>
+      <p>Subí tu CV para armar una primera versión automáticamente, o indicá puestos, zonas y filtros con un formulario. Al final se guarda en tu repositorio con copiar y pegar.</p>
       <button class="btn primary" data-goto="configurar">Ir a “Qué buscar” →</button>
     </li>
 
@@ -293,6 +316,65 @@
 <section class="tab" id="tab-configurar" hidden>
   <h1>Qué buscar</h1>
   <p class="lead">Completá el formulario. Abajo se arma la configuración y te explicamos cómo guardarla en tu repositorio.</p>
+
+  <div class="card" id="cvCard">
+    <h2>📄 Empezar desde tu CV</h2>
+    <p class="small muted">Subí tu CV y armamos una primera configuración con tus puestos, nivel, zona e inglés. También te decimos qué tan bien lo lee un sistema automático, como los que usan muchas empresas para filtrar postulaciones antes de que las vea una persona. <b>Tu CV se analiza en tu navegador: no se sube a ningún lado.</b></p>
+    <label class="drop" id="cvDrop" for="cvFile">
+      <input type="file" id="cvFile" accept=".pdf,.docx,.txt,application/pdf" hidden>
+      <span>📎 Arrastrá tu CV acá o <u>elegí un archivo</u></span>
+      <span class="hint">PDF, Word (.docx) o texto (.txt)</span>
+    </label>
+    <div class="status" id="cvStatus"></div>
+
+    <div id="cvResult" hidden>
+      <div class="cv-grid">
+        <div class="gauge" id="cvGauge"><div><span class="num">–</span><span class="lbl"></span></div></div>
+        <div>
+          <h3>¿Qué tan bien lo lee un sistema automático?</h3>
+          <p class="small muted">Estimación basada en los chequeos que más afectan a los filtros automáticos (ATS) y a las IA que preseleccionan CVs.</p>
+          <ul class="checks" id="cvChecks"></ul>
+        </div>
+      </div>
+      <h3>Lo que entendimos de tu CV</h3>
+      <dl class="perfil" id="cvPerfil"></dl>
+      <div class="status warn" id="cvNotas"></div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn primary" id="cvApply" type="button">Usar esta preconfiguración</button>
+        <span class="hint">Reemplaza el formulario de abajo. Después podés ajustar todo.</span>
+      </div>
+
+      <details class="ia" id="iaBox">
+        <summary>✨ Mejorar con IA (opcional)</summary>
+        <p class="small" style="margin-top:10px">Claude, la IA de Anthropic, lee tu CV completo y te da su propia evaluación, con problemas y sugerencias concretas, y una configuración más precisa.</p>
+        <ul class="small muted">
+          <li>Necesitás una <b>clave de la API de Claude</b>: se crea en <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com → API Keys</a> (hay que cargar crédito en la cuenta).</li>
+          <li>Cada análisis cuesta aproximadamente <b>US$0,05 a 0,10</b> y se cobra a esa cuenta.</li>
+          <li>Al usarlo, <b>tu CV se envía a Anthropic</b> para ser analizado. La clave no se guarda: se usa solo en esta página.</li>
+        </ul>
+        <div class="row">
+          <input type="password" id="iaKey" placeholder="sk-ant-..." autocomplete="off" spellcheck="false">
+          <button class="btn primary" id="iaRun" type="button">Analizar con IA</button>
+        </div>
+        <div class="status" id="iaStatus"></div>
+        <div id="iaResult" hidden>
+          <div class="cv-grid">
+            <div class="gauge" id="iaGauge"><div><span class="num">–</span><span class="lbl">según la IA</span></div></div>
+            <div>
+              <h3 id="iaVeredicto"></h3>
+              <div id="iaProblemas"></div>
+            </div>
+          </div>
+          <h3>Lo que entendió la IA</h3>
+          <dl class="perfil" id="iaPerfil"></dl>
+          <div class="row">
+            <button class="btn primary" id="iaApply" type="button">Usar la configuración de la IA</button>
+            <span class="hint">Reemplaza el formulario de abajo.</span>
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
 
   <div class="card">
     <h2>¿Ya tenías una configuración?</h2>
@@ -471,6 +553,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js"></script>
 <script src="logica.js"></script>
+<script src="cv.js"></script>
 <script>
 (function () {
   "use strict";
@@ -697,8 +780,9 @@
   });
 
   const rendersChips = {};
+  const refrescos = []; // funciones que vuelven a mostrar en el formulario los valores de cfg
+  // Se llama UNA vez: registra los eventos. Para mostrar otra configuración, refrescarFormulario().
   function montarFormulario() {
-    renderBusquedas();
     $$("[data-chips]").forEach((el) => {
       const k = el.dataset.chips;
       rendersChips[k] = montarChips(el, () => cfg[k], (l) => { cfg[k] = l; }, el.dataset.ph || "");
@@ -716,7 +800,11 @@
       rendersChips.lugares(); guardar();
     }));
     $("#ingNivel").innerHTML = B.NIVELES.map((n) => `<option value="${n.codigo}">${esc(n.texto)}</option>`).join("");
-    const bind = (sel, get, set, ev) => { const el = $(sel); get(el); el.addEventListener(ev || "change", () => { set(el); syncVis(); guardar(); }); };
+    const bind = (sel, get, set, ev) => {
+      const el = $(sel);
+      refrescos.push(() => get(el));
+      el.addEventListener(ev || "change", () => { set(el); syncVis(); guardar(); });
+    };
     bind("#ubicOn", (el) => { el.checked = cfg.filtrar_ubicacion; }, (el) => { cfg.filtrar_ubicacion = el.checked; });
     bind("#soloPais", (el) => { el.checked = cfg.aceptar_solo_pais; }, (el) => { cfg.aceptar_solo_pais = el.checked; });
     bind("#provVaga", (el) => { el.checked = cfg.aceptar_provincia_vaga; }, (el) => { cfg.aceptar_provincia_vaga = el.checked; });
@@ -725,6 +813,12 @@
     bind("#ingAviso", (el) => { el.checked = cfg.ingles.descartar_avisos_en_ingles; }, (el) => { cfg.ingles.descartar_avisos_en_ingles = el.checked; });
     bind("#ventana", (el) => { el.value = cfg.ventana_minutos; }, (el) => { cfg.ventana_minutos = Number(el.value) || 60; }, "input");
     bind("#paginas", (el) => { el.value = cfg.max_paginas; }, (el) => { cfg.max_paginas = Number(el.value) || 3; }, "input");
+    refrescarFormulario();
+  }
+  function refrescarFormulario() {
+    renderBusquedas();
+    Object.values(rendersChips).forEach((r) => r());
+    refrescos.forEach((f) => f());
     syncVis();
     renderSalida();
   }
@@ -755,7 +849,7 @@
       if (!obj || typeof obj !== "object" || !("linkedin" in obj || "filtros" in obj)) throw new Error("no parece un config.yaml de Buscalin");
       cfg = B.desdeObjeto(obj);
       store.set("cfg", cfg);
-      montarFormulario();
+      refrescarFormulario();
       status(st, "ok", "✔️ Configuración cargada. Revisá y modificá lo que quieras.");
     } catch (e) { status(st, "err", "No pude leerla: " + esc(e.message)); }
   });
@@ -763,9 +857,187 @@
     cfg = B.configVacia();
     cfg.busquedas = [{ terminos: [], ubicacion: "Buenos Aires, Argentina" }];
     store.set("cfg", cfg);
-    montarFormulario();
+    refrescarFormulario();
     status($("#cfgLoadStatus"), "ok", "Formulario vacío. ¡A completar!");
   });
+
+  // ---------- CV ----------
+  const CVM = window.BuscalinCV;
+  const LIBS = {
+    pdf: "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js",
+    pdfWorker: "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js",
+    docx: "https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js",
+    sdk: "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.13.0/+esm",
+  };
+  let cvActual = null, preActual = null, iaActual = null;
+
+  function cargarScript(src) {
+    return new Promise((ok, mal) => {
+      if (document.querySelector(`script[src="${src}"]`)) return ok();
+      const s = document.createElement("script");
+      s.src = src; s.onload = ok; s.onerror = () => mal(new Error("No se pudo descargar un componente. Revisá tu conexión."));
+      document.head.appendChild(s);
+    });
+  }
+  function aBase64(buf) {
+    const b = new Uint8Array(buf); let s = "";
+    for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+    return btoa(s);
+  }
+  async function leerCV(archivo) {
+    const nombre = archivo.name.toLowerCase();
+    if (archivo.size > 10 * 1024 * 1024) throw new Error("El archivo pesa más de 10 MB. Un CV no debería pesar tanto: exportalo de nuevo como PDF.");
+    const buf = await archivo.arrayBuffer();
+    if (nombre.endsWith(".pdf") || archivo.type === "application/pdf") {
+      await cargarScript(LIBS.pdf);
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = LIBS.pdfWorker;
+      const base64 = aBase64(buf);
+      const doc = await window.pdfjsLib.getDocument({ data: new Uint8Array(buf.slice(0)) }).promise;
+      const paginas = [];
+      for (let i = 1; i <= doc.numPages; i++) {
+        const p = await doc.getPage(i);
+        const vp = p.getViewport({ scale: 1 });
+        const tc = await p.getTextContent();
+        paginas.push({ ancho: vp.width, alto: vp.height,
+          items: tc.items.map((it) => ({ str: it.str, x: it.transform[4], y: it.transform[5], eol: it.hasEOL })) });
+      }
+      const r = CVM.textoDesdePdf(paginas);
+      return { texto: r.texto, columnas: r.columnas, base64, paginas: doc.numPages };
+    }
+    if (nombre.endsWith(".docx")) {
+      await cargarScript(LIBS.docx);
+      const r = await window.mammoth.extractRawText({ arrayBuffer: buf });
+      return { texto: r.value, columnas: false };
+    }
+    if (nombre.endsWith(".txt")) return { texto: new TextDecoder().decode(buf), columnas: false };
+    if (nombre.endsWith(".doc")) throw new Error("El formato .doc (Word viejo) no se puede leer. Abrilo en Word y guardalo como .docx o PDF.");
+    throw new Error("Formato no soportado. Usá PDF, Word (.docx) o texto (.txt).");
+  }
+
+  function pintarGauge(el, puntaje, etiqueta) {
+    const color = puntaje >= 75 ? "var(--ok)" : puntaje >= 50 ? "var(--warn)" : "var(--err)";
+    el.style.setProperty("--p", puntaje); el.style.setProperty("--c", color);
+    $(".num", el).textContent = puntaje + "%";
+    if (etiqueta !== undefined) $(".lbl", el).textContent = etiqueta;
+  }
+  // filas: [etiqueta, valor]; si el valor es una lista, va un elemento por renglón
+  function pintarPerfil(el, filas) {
+    el.innerHTML = filas.filter(([, v]) => v && (!Array.isArray(v) || v.length))
+      .map(([k, v]) => `<dt>${esc(k)}</dt><dd>${Array.isArray(v) ? v.map(esc).join("<br>") : esc(v)}</dd>`).join("");
+  }
+  function resumenBusquedas(c) {
+    return c.busquedas.map((b) => "🔎 " + b.terminos.join(", ") + (b.ubicacion ? " (" + b.ubicacion + ")" : ""));
+  }
+  const NIVEL_TXT = { A2: "hasta básico (A2)", B1: "hasta intermedio (B1)", B2: "hasta intermedio-avanzado (B2)", C1: "hasta avanzado (C1)", sin_limite: "sin límite" };
+
+  async function procesarCV(archivo) {
+    const st = $("#cvStatus");
+    $("#cvResult").hidden = true; $("#iaResult").hidden = true; status($("#iaStatus"), "", "");
+    status(st, "warn", "Leyendo tu CV…");
+    try {
+      cvActual = await leerCV(archivo);
+      const leg = CVM.evaluarLegibilidad(cvActual.texto, { columnas: cvActual.columnas });
+      preActual = CVM.preconfigurar(cvActual.texto);
+      pintarGauge($("#cvGauge"), leg.puntaje, leg.nivel);
+      const ordenados = leg.chequeos.slice().sort((a, b) => a.ok - b.ok || b.peso - a.peso);
+      $("#cvChecks").innerHTML = ordenados.map((c) =>
+        `<li>${c.ok ? "✅" : "❌"} ${esc(c.nombre)}${c.detalle ? ` <span class="muted small">· ${esc(c.detalle)}</span>` : ""}` +
+        (c.consejo ? `<span class="tip">💡 ${esc(c.consejo)}</span>` : "") + "</li>").join("");
+      const p = preActual.perfil;
+      const exp = [p.anios !== null ? p.anios + " años" : "", p.seniority, p.lidera ? "lidera equipos" : ""].filter(Boolean).join(" · ");
+      pintarPerfil($("#cvPerfil"), [
+        ["Puestos", p.puestos.join(", ") || "no detectados"],
+        ["Rubro", [p.area, p.area2].filter(Boolean).join(" / ") || "no detectado"],
+        ["Experiencia", exp],
+        ["Inglés", p.ingles],
+        ["Zona", p.ubicacion],
+        ["Va a buscar", resumenBusquedas(preActual.config)],
+        ["Inglés máximo de las ofertas", NIVEL_TXT[preActual.config.ingles.nivel_maximo]],
+      ]);
+      status($("#cvNotas"), "warn", preActual.notas.map((n) => "⚠️ " + esc(n)).join("<br>"));
+      $("#cvResult").hidden = false;
+      status(st, "ok", `✔️ Listo: ${esc(archivo.name)}`);
+    } catch (e) {
+      status(st, "err", esc(e.message || String(e)));
+    }
+  }
+  function aplicarConfig(c, origen) {
+    cfg = JSON.parse(JSON.stringify(c));
+    store.set("cfg", cfg);
+    refrescarFormulario();
+    status($("#cfgLoadStatus"), "ok", `✔️ Formulario completado ${origen}. Revisalo abajo y ajustá lo que quieras.`);
+    $("#searches").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  $("#cvFile").addEventListener("change", (e) => { if (e.target.files[0]) procesarCV(e.target.files[0]); e.target.value = ""; });
+  const drop = $("#cvDrop");
+  ["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+  drop.addEventListener("drop", (e) => { const f = e.dataTransfer.files[0]; if (f) procesarCV(f); });
+  $("#cvApply").addEventListener("click", () => { if (preActual) aplicarConfig(preActual.config, "a partir de tu CV"); });
+
+  // ---- Análisis opcional con Claude (SDK oficial de Anthropic, desde el navegador) ----
+  async function analizarConIA(apiKey) {
+    const { default: Anthropic } = await import(LIBS.sdk);
+    const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true });
+    const contenido = [];
+    if (cvActual.base64) {
+      contenido.push({ type: "document", source: { type: "base64", media_type: "application/pdf", data: cvActual.base64 } });
+    }
+    contenido.push({ type: "text", text: "Texto plano extraído del CV, en el orden en que lo lee un sistema automático:\n\n<cv>\n" + cvActual.texto + "\n</cv>" });
+    try {
+      const r = await client.beta.messages.create({
+        model: "claude-opus-5-5",
+        max_tokens: 16000,
+        betas: ["server-side-fallback-2026-07-01"],
+        fallbacks: "default",
+        system: CVM.PROMPT_IA,
+        output_config: { effort: "medium", format: { type: "json_schema", schema: CVM.ESQUEMA_IA } },
+        messages: [{ role: "user", content: contenido }],
+      });
+      if (r.stop_reason === "refusal") throw new Error("La IA no pudo analizar este documento. Probá con el análisis básico.");
+      if (r.stop_reason === "max_tokens") throw new Error("La respuesta de la IA quedó incompleta. Probá de nuevo.");
+      const texto = r.content.filter((b) => b.type === "text").map((b) => b.text).join("");
+      return JSON.parse(texto);
+    } catch (e) {
+      if (e instanceof Anthropic.AuthenticationError) throw new Error("La clave no es válida. Revisá que esté completa (empieza con sk-ant-).");
+      if (e instanceof Anthropic.PermissionDeniedError) throw new Error("Esa clave no tiene permiso para usar este modelo.");
+      if (e instanceof Anthropic.RateLimitError) throw new Error("Demasiados pedidos seguidos. Esperá un minuto y probá de nuevo.");
+      if (e instanceof Anthropic.BadRequestError && /credit/i.test(e.message)) throw new Error("Tu cuenta de Anthropic no tiene crédito. Cargalo en console.anthropic.com → Billing.");
+      if (e instanceof Anthropic.APIConnectionError) throw new Error("No se pudo conectar con Anthropic. Revisá tu conexión.");
+      if (e instanceof Anthropic.APIStatusError) throw new Error(`Anthropic respondió con un error (${e.status}). ${e.message}`);
+      if (e instanceof SyntaxError) throw new Error("La respuesta de la IA no se pudo interpretar. Probá de nuevo.");
+      throw e;
+    }
+  }
+  $("#iaRun").addEventListener("click", async () => {
+    const st = $("#iaStatus"), key = $("#iaKey").value.trim();
+    if (!cvActual) { status(st, "err", "Primero subí tu CV."); return; }
+    if (!/^sk-ant-/.test(key)) { status(st, "err", "Pegá tu clave de la API de Claude (empieza con <code>sk-ant-</code>)."); return; }
+    const btn = $("#iaRun"); btn.disabled = true;
+    status(st, "warn", "Claude está leyendo tu CV… puede tardar entre 20 y 60 segundos.");
+    try {
+      const r = await analizarConIA(key);
+      iaActual = { r, config: CVM.configDesdeIA(r) };
+      pintarGauge($("#iaGauge"), Math.max(0, Math.min(100, r.puntaje_legibilidad)));
+      $("#iaVeredicto").textContent = r.veredicto;
+      const lista = (titulo, items) => items && items.length
+        ? `<p class="small" style="margin:8px 0 2px"><b>${titulo}</b></p><ul class="checks">${items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>` : "";
+      $("#iaProblemas").innerHTML = lista("Problemas", r.problemas) + lista("Sugerencias", r.sugerencias);
+      pintarPerfil($("#iaPerfil"), [
+        ["Puesto actual", r.puesto_actual],
+        ["Rubro", r.area],
+        ["Experiencia", `${r.anios_experiencia} años · ${r.seniority}`],
+        ["Inglés", r.nivel_ingles === "no_menciona" ? "no lo menciona" : r.nivel_ingles],
+        ["Zona", r.ubicacion_persona],
+        ["Va a buscar", resumenBusquedas(iaActual.config)],
+      ]);
+      $("#iaResult").hidden = false;
+      status(st, "ok", "✔️ Análisis de la IA listo.");
+    } catch (e) {
+      status(st, "err", esc(e.message || String(e)));
+    } finally { btn.disabled = false; }
+  });
+  $("#iaApply").addEventListener("click", () => { if (iaActual) aplicarConfig(iaActual.config, "con el análisis de la IA"); });
 
   // ---------- inicio ----------
   pintarRepo();
