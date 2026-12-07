@@ -1,0 +1,54 @@
+# ============================================================
+#  Buscalin - configuración
+#  Generada con el panel de Buscalin. Podés volver a editarla ahí
+#  (botón "Cargar mi configuración actual").
+# ============================================================
+
+# Mira las ofertas publicadas en los últimos N minutos (corre cada 30).
+ventana_minutos: 60
+max_paginas: 3
+
+# Búsquedas en LinkedIn
+linkedin:
+  - keywords: '"analista administrativo" OR "asistente administrativo" OR "administrativo contable"'
+    ubicacion: 'Buenos Aires, Argentina'
+
+# Portales de empleo de empresas puntuales (opcional)
+greenhouse: []
+lever: []
+
+filtros:
+  # El título debe contener alguna de estas palabras (vacío = todas)
+  titulo_incluye:
+    - 'administrativo'
+    - 'administrativa'
+    - 'administracion'
+    - 'contable'
+  # Palabras que descartan la oferta
+  excluir:
+    - 'pasante'
+    - 'pasantia'
+    - 'trainee'
+  empresas_excluidas: []
+
+  # Inglés: nivel máximo que puede pedir la oferta (A2, B1, B2, C1, sin_limite)
+  ingles:
+    activo: true
+    nivel_maximo: B1
+    descartar_avisos_en_ingles: true
+
+  # Lugares aceptados. Fuera de ellos solo se notifican ofertas remotas.
+  ubicacion:
+    generales:
+      - 'ciudad autonoma de buenos aires'
+      - 'capital federal'
+      - 'caba'
+      - 'buenos aires, provincia de buenos aires'
+      - 'buenos aires y alrededores'
+    zonas: []
+    # Ofertas que dicen solo el país y no aclaran modalidad: se notifican igual
+    solo_pais:
+      - 'argentina'
+    # Ubicaciones vagas: se notifican marcadas "zona a confirmar"
+    a_confirmar:
+      - 'provincia de buenos aires, argentina'

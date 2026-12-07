@@ -1,0 +1,11 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+data/
+logs/
+
+# CV y documentos personales: nunca subir
+*.pdf
+*.docx
+*.doc

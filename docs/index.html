@@ -1,0 +1,777 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel de Buscalin</title>
+<meta name="description" content="Alertas de ofertas laborales en Telegram: instalación y configuración sin programar.">
+<style>
+  :root {
+    --bg: #f6f7fb; --surface: #ffffff; --surface-2: #eef1f7; --text: #1b1f2a; --muted: #5d6475;
+    --border: #dde2ec; --accent: #3d5afe; --accent-ink: #ffffff; --accent-soft: #e6eaff;
+    --ok: #1e8e5a; --ok-soft: #e3f5ec; --warn: #a15c00; --warn-soft: #fff3e0; --err: #c62828; --err-soft: #fdecec;
+    --tg: #e9f4fd; --shadow: 0 1px 2px rgba(20,30,60,.06), 0 4px 16px rgba(20,30,60,.06);
+    --radius: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12141b; --surface: #1b1e28; --surface-2: #242836; --text: #e8eaf1; --muted: #a0a7b8;
+      --border: #303547; --accent: #8c9eff; --accent-ink: #10131c; --accent-soft: #262d4d;
+      --ok: #5fd49a; --ok-soft: #173326; --warn: #ffb74d; --warn-soft: #3a2a12; --err: #ff8a80; --err-soft: #3d1c1c;
+      --tg: #1d2a38; --shadow: none;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12141b; --surface: #1b1e28; --surface-2: #242836; --text: #e8eaf1; --muted: #a0a7b8;
+    --border: #303547; --accent: #8c9eff; --accent-ink: #10131c; --accent-soft: #262d4d;
+    --ok: #5fd49a; --ok-soft: #173326; --warn: #ffb74d; --warn-soft: #3a2a12; --err: #ff8a80; --err-soft: #3d1c1c;
+    --tg: #1d2a38; --shadow: none;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  a { color: var(--accent); }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 0 16px; }
+  header.top { background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 5; }
+  .top .wrap { display: flex; align-items: center; gap: 12px; padding-top: 12px; padding-bottom: 0; flex-wrap: wrap; }
+  .brand { font-weight: 800; font-size: 20px; display: flex; align-items: center; gap: 8px; margin-right: auto; }
+  .brand small { font-weight: 500; color: var(--muted); font-size: 14px; }
+  @media (max-width: 560px) { .brand small { display: none; } h1 { font-size: 24px; } }
+  nav.tabs { display: flex; gap: 4px; overflow-x: auto; width: 100%; scrollbar-width: none; }
+  nav.tabs button {
+    border: 0; background: none; color: var(--muted); font: inherit; font-weight: 600; padding: 10px 14px;
+    border-bottom: 3px solid transparent; cursor: pointer; white-space: nowrap;
+  }
+  nav.tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+  main { padding: 24px 0 64px; }
+  section.tab[hidden] { display: none; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 0 0 8px; }
+  h2 { font-size: 21px; margin: 0 0 6px; }
+  h3 { font-size: 17px; margin: 0 0 4px; }
+  p { margin: 0 0 12px; }
+  .lead { color: var(--muted); font-size: 17px; margin-bottom: 20px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); margin-bottom: 16px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  @media (max-width: 720px) { .grid3 { grid-template-columns: 1fr; } }
+  .feature { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+  .feature .ico { font-size: 26px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 14px; }
+  .flow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 8px 0 4px; }
+  .flow .node { background: var(--surface-2); border-radius: 10px; padding: 10px 14px; text-align: center; font-weight: 600; }
+  .flow .node span { display: block; font-weight: 400; font-size: 13px; color: var(--muted); }
+  .flow .arrow { color: var(--muted); font-size: 20px; }
+  .tg-bubble { background: var(--tg); border-radius: 14px 14px 14px 4px; padding: 12px 14px; max-width: 380px; font-size: 15px; line-height: 1.6; }
+  .tg-bubble a { text-decoration: none; }
+  label { font-weight: 600; display: block; margin-bottom: 4px; }
+  .hint { color: var(--muted); font-size: 14px; font-weight: 400; margin-top: 2px; }
+  input[type=text], input[type=password], input[type=number], select, textarea {
+    width: 100%; font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 12px;
+  }
+  textarea { min-height: 140px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px; }
+  input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible { outline: 3px solid var(--accent-soft); outline-offset: 1px; border-color: var(--accent); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .row > input { flex: 1 1 220px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); background: var(--surface);
+    color: var(--text); font: inherit; font-weight: 600; padding: 9px 14px; border-radius: 10px; cursor: pointer; text-decoration: none;
+  }
+  .btn:hover { background: var(--surface-2); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .btn.primary:hover { filter: brightness(1.07); }
+  .btn.small { padding: 5px 10px; font-size: 14px; }
+  .btn[aria-disabled="true"] { opacity: .45; pointer-events: none; }
+  .steps { counter-reset: paso; list-style: none; padding: 0; margin: 0; }
+  .steps > li { counter-increment: paso; position: relative; padding-left: 52px; }
+  .steps > li::before {
+    content: counter(paso); position: absolute; left: 0; top: 18px; width: 36px; height: 36px; border-radius: 50%;
+    background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-weight: 800;
+  }
+  @media (max-width: 520px) { .steps > li { padding-left: 0; } .steps > li::before { position: static; margin-bottom: 8px; } }
+  ol.inner { padding-left: 20px; margin: 8px 0 12px; }
+  ol.inner li { margin-bottom: 6px; }
+  code, .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .92em; background: var(--surface-2); padding: 1px 6px; border-radius: 6px; word-break: break-all; }
+  .status { border-radius: 10px; padding: 10px 12px; margin-top: 10px; font-size: 15px; }
+  .status.ok { background: var(--ok-soft); color: var(--ok); }
+  .status.warn { background: var(--warn-soft); color: var(--warn); }
+  .status.err { background: var(--err-soft); color: var(--err); }
+  .status:empty { display: none; }
+  .secret-row { display: grid; grid-template-columns: 190px 1fr auto; gap: 8px; align-items: center; margin-bottom: 8px; }
+  @media (max-width: 600px) { .secret-row { grid-template-columns: 1fr; } }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); min-height: 46px; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; background: var(--accent-soft); color: var(--text); border-radius: 999px; padding: 3px 4px 3px 12px; font-size: 14px; }
+  .chip button { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 16px; line-height: 1; padding: 2px 6px; border-radius: 50%; }
+  .chip button:hover { background: var(--surface-2); color: var(--err); }
+  .chips input { border: 0; outline: 0; flex: 1 1 160px; min-width: 120px; padding: 4px; font: inherit; background: transparent; color: var(--text); }
+  .field { margin-bottom: 18px; }
+  .search-card { border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; background: var(--surface-2); }
+  .search-card .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .presets { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 8px; }
+  .check { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; margin-bottom: 10px; }
+  .check input { margin-top: 5px; width: 18px; height: 18px; flex: none; }
+  details.adv summary { cursor: pointer; font-weight: 600; color: var(--muted); }
+  .sticky-out { position: sticky; bottom: 0; background: var(--surface); border-top: 1px solid var(--border); padding: 12px 16px; margin: 0 -20px -20px; border-radius: 0 0 var(--radius) var(--radius); }
+  pre.yaml { background: var(--surface-2); border-radius: 10px; padding: 12px; overflow: auto; max-height: 340px; font-size: 13px; margin: 8px 0; }
+  .faq details { border-bottom: 1px solid var(--border); padding: 12px 0; }
+  .faq summary { cursor: pointer; font-weight: 600; }
+  .faq details p { margin-top: 8px; }
+  .repo-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .repo-bar input { flex: 1 1 260px; }
+  .links { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; margin-top: 12px; }
+  .links a { justify-content: flex-start; }
+  .theme-toggle { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 10px; padding: 6px 10px; cursor: pointer; font: inherit; }
+  .pill { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand">🔎 Buscalin <small>alertas de empleo en Telegram</small></div>
+    <button class="theme-toggle" id="themeBtn" type="button" aria-label="Cambiar tema claro/oscuro">🌓</button>
+    <nav class="tabs" role="tablist" aria-label="Secciones">
+      <button role="tab" data-tab="inicio" aria-selected="true">Inicio</button>
+      <button role="tab" data-tab="instalar" aria-selected="false">Instalar</button>
+      <button role="tab" data-tab="configurar" aria-selected="false">Qué buscar</button>
+      <button role="tab" data-tab="mio" aria-selected="false">Mi Buscalin</button>
+      <button role="tab" data-tab="ayuda" aria-selected="false">Ayuda</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- ============================ INICIO ============================ -->
+<section class="tab" id="tab-inicio">
+  <h1>Enterate de las ofertas laborales apenas se publican</h1>
+  <p class="lead">Buscalin revisa LinkedIn cada 30 minutos y te manda por Telegram solo las ofertas nuevas que encajan con lo que buscás. Así podés postularte entre las primeras personas.</p>
+
+  <div class="card">
+    <div class="flow" aria-label="Cómo funciona">
+      <div class="node">💼 LinkedIn<span>ofertas recién publicadas</span></div>
+      <div class="arrow">→</div>
+      <div class="node">⚙️ Buscalin<span>filtra cada 30 min</span></div>
+      <div class="arrow">→</div>
+      <div class="node">📱 Telegram<span>te llega el aviso</span></div>
+    </div>
+  </div>
+
+  <div class="grid3" style="margin-bottom:16px">
+    <div class="feature"><div class="ico">🎯</div><h3>Filtra por vos</h3><p class="small muted">Puesto, palabras a evitar, zona, modalidad (remoto, híbrido, presencial) y nivel de inglés que piden.</p></div>
+    <div class="feature"><div class="ico">🔁</div><h3>Sin repetidos</h3><p class="small muted">Recuerda lo que ya te mandó. Cada aviso es una oferta nueva.</p></div>
+    <div class="feature"><div class="ico">💸</div><h3>Gratis</h3><p class="small muted">Funciona en GitHub, en la nube. No necesitás dejar ninguna computadora prendida.</p></div>
+  </div>
+
+  <div class="card">
+    <h2>Así se ve un aviso</h2>
+    <div class="tg-bubble" aria-label="Ejemplo de mensaje">
+      🆕 <b>Analista Sr. de Recursos Humanos</b><br>
+      🏢 Empresa Ejemplo S.A.<br>
+      📍 Vicente López, Provincia de Buenos Aires, Argentina<br>
+      🔀 Híbrido<br>
+      🗣️ Inglés: intermedio (B1)<br>
+      🔎 LinkedIn · Hace 12 minutos<br>
+      👉 <a href="#" onclick="return false">Ver y postularme</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>¿Qué necesito?</h2>
+    <ul>
+      <li>Una cuenta de <b>GitHub</b> (gratis): es donde vive y corre el programa.</li>
+      <li><b>Telegram</b> en el celular o la compu: es donde te llegan los avisos.</li>
+      <li>Unos <b>15 minutos</b> para seguir los pasos. No hace falta saber programar.</li>
+    </ul>
+    <div class="row">
+      <button class="btn primary" data-goto="instalar">Empezar la instalación →</button>
+      <button class="btn" data-goto="configurar">Ya lo tengo: cambiar qué busco</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ INSTALAR ============================ -->
+<section class="tab" id="tab-instalar" hidden>
+  <h1>Instalación paso a paso</h1>
+  <p class="lead">Seguí los pasos en orden. Todo se hace desde el navegador.</p>
+
+  <ol class="steps">
+    <li class="card">
+      <h2>Crear tu copia del programa</h2>
+      <p>Vas a crear tu propio “repositorio” (una carpeta en GitHub) con el programa adentro.</p>
+      <ol class="inner">
+        <li>Si no tenés cuenta, creala en <a href="https://github.com/signup" target="_blank" rel="noopener">github.com/signup</a>.</li>
+        <li>Tocá el botón de abajo. Poné un nombre (por ejemplo <code>mi-buscalin</code>) y elegí <b>Private</b>.</li>
+        <li>Tocá <b>Create repository</b>.</li>
+      </ol>
+      <a class="btn primary" id="templateLink" target="_blank" rel="noopener">Crear mi copia en GitHub ↗</a>
+      <div class="field" style="margin-top:16px">
+        <label for="repoInput">Pegá acá la dirección de tu copia</label>
+        <div class="hint">Ejemplo: <code>https://github.com/tu-usuario/mi-buscalin</code>. Se usa para armar los botones de los pasos siguientes.</div>
+        <div class="repo-bar" style="margin-top:6px">
+          <input type="text" id="repoInput" placeholder="https://github.com/tu-usuario/mi-buscalin" autocomplete="off">
+        </div>
+        <div class="status" id="repoStatus"></div>
+      </div>
+    </li>
+
+    <li class="card">
+      <h2>Crear tu bot de Telegram</h2>
+      <p>El bot es quien te va a mandar los avisos. Se crea hablando con <b>@BotFather</b>, el bot oficial de Telegram.</p>
+      <ol class="inner">
+        <li>En Telegram buscá <b>BotFather</b> (el que tiene la tilde azul ✔️) o abrí <a href="https://t.me/BotFather" target="_blank" rel="noopener">t.me/BotFather</a>.</li>
+        <li>Mandale <code>/newbot</code>.</li>
+        <li>Elegí un nombre (ej. <i>Mis ofertas</i>) y un usuario que termine en <code>bot</code> (ej. <i>misofertas_ana_bot</i>).</li>
+        <li>BotFather te responde con un <b>token</b>: una línea larga como <code>7123456789:AAHk3x…</code>. Copiala.</li>
+      </ol>
+      <div class="field">
+        <label for="tokenInput">Pegá el token acá</label>
+        <div class="hint">Se usa solo en esta página para hablar con Telegram. No se guarda ni se envía a otro lado.</div>
+        <div class="row" style="margin-top:6px">
+          <input type="password" id="tokenInput" placeholder="7123456789:AAHk3x..." autocomplete="off" spellcheck="false">
+          <button class="btn" id="tokenShow" type="button">👁️ Ver</button>
+          <button class="btn primary" id="tokenCheck" type="button">Verificar</button>
+        </div>
+        <div class="status" id="tokenStatus"></div>
+      </div>
+      <div id="chatBlock" hidden>
+        <p><b>Ahora escribile “hola” a tu bot</b> desde el Telegram donde querés recibir los avisos. <a id="botLink" target="_blank" rel="noopener">Abrir mi bot ↗</a></p>
+        <button class="btn primary" id="chatFind" type="button">Ya le escribí: buscar mi chat</button>
+        <div class="status" id="chatStatus"></div>
+        <div id="chatList"></div>
+        <div id="testBlock" hidden style="margin-top:10px">
+          <button class="btn" id="tgTest" type="button">📨 Enviar mensaje de prueba</button>
+          <div class="status" id="testStatus"></div>
+        </div>
+      </div>
+    </li>
+
+    <li class="card">
+      <h2>Guardar las claves en GitHub</h2>
+      <p>GitHub las guarda en secreto: nadie más las ve, ni siquiera en el código.</p>
+      <ol class="inner">
+        <li>Abrí la página de secretos con el botón de abajo.</li>
+        <li>Creá el primero: en <b>Name</b> pegá <code>TELEGRAM_BOT_TOKEN</code>, en <b>Secret</b> pegá el token, y tocá <b>Add secret</b>.</li>
+        <li>Volvé a tocar <b>New repository secret</b> y repetí con <code>TELEGRAM_CHAT_ID</code>.</li>
+      </ol>
+      <div class="secret-row">
+        <code>TELEGRAM_BOT_TOKEN</code>
+        <input type="password" id="secToken" readonly placeholder="(completá el paso 2)">
+        <button class="btn small" data-copy="#secToken" type="button">Copiar</button>
+      </div>
+      <div class="secret-row">
+        <code>TELEGRAM_CHAT_ID</code>
+        <input type="text" id="secChat" readonly placeholder="(completá el paso 2)">
+        <button class="btn small" data-copy="#secChat" type="button">Copiar</button>
+      </div>
+      <a class="btn primary" data-repo-href="https://github.com/{repo}/settings/secrets/actions/new" target="_blank" rel="noopener">Abrir secretos de mi repositorio ↗</a>
+    </li>
+
+    <li class="card">
+      <h2>Elegir qué buscar</h2>
+      <p>Indicá puestos, zonas y filtros con un formulario. Al final se guarda en tu repositorio con copiar y pegar.</p>
+      <button class="btn primary" data-goto="configurar">Ir a “Qué buscar” →</button>
+    </li>
+
+    <li class="card">
+      <h2>Encenderlo</h2>
+      <ol class="inner">
+        <li>Abrí la sección <b>Actions</b> de tu repositorio. Si aparece un botón verde para habilitar los workflows, tocalo.</li>
+        <li>A la izquierda elegí <b>Buscar ofertas</b> → a la derecha <b>Run workflow</b> → botón verde <b>Run workflow</b>.</li>
+        <li>En 1–2 minutos debería terminar con ✅. Desde ahí corre solo cada 30 minutos.</li>
+      </ol>
+      <a class="btn primary" data-repo-href="https://github.com/{repo}/actions/workflows/buscar.yml" target="_blank" rel="noopener">Abrir Actions ↗</a>
+      <p class="small muted" style="margin-top:10px">Si en esa corrida no te llega nada, es normal: solo mira la última hora. Los avisos llegan a medida que se publican ofertas nuevas.</p>
+    </li>
+  </ol>
+</section>
+
+<!-- ============================ CONFIGURAR ============================ -->
+<section class="tab" id="tab-configurar" hidden>
+  <h1>Qué buscar</h1>
+  <p class="lead">Completá el formulario. Abajo se arma la configuración y te explicamos cómo guardarla en tu repositorio.</p>
+
+  <div class="card">
+    <h2>¿Ya tenías una configuración?</h2>
+    <p class="small muted">Para editarla en vez de empezar de cero: abrí tu configuración actual, copiá todo el texto y pegalo acá.</p>
+    <div class="row" style="margin-bottom:8px">
+      <a class="btn" data-repo-href="https://github.com/{repo}/blob/main/config.yaml" target="_blank" rel="noopener">Ver mi config actual ↗</a>
+      <button class="btn" id="cfgReset" type="button">Empezar de cero</button>
+    </div>
+    <details>
+      <summary class="small">Pegar configuración</summary>
+      <textarea id="cfgPaste" placeholder="Pegá acá el contenido de config.yaml" style="margin-top:8px"></textarea>
+      <button class="btn primary" id="cfgLoad" type="button" style="margin-top:8px">Cargar en el formulario</button>
+    </details>
+    <div class="status" id="cfgLoadStatus"></div>
+  </div>
+
+  <div class="card">
+    <h2>1 · Puestos a buscar</h2>
+    <p class="small muted">Cada búsqueda agrupa varios nombres de puesto (se busca cualquiera de ellos) en un lugar. Escribí un puesto y apretá <b>Enter</b>.</p>
+    <div id="searches"></div>
+    <button class="btn" id="addSearch" type="button">＋ Agregar otra búsqueda</button>
+  </div>
+
+  <div class="card">
+    <h2>2 · Filtrar por el título</h2>
+    <div class="field">
+      <label>El título tiene que tener alguna de estas palabras</label>
+      <div class="hint">Evita que lleguen ofertas que no son del rubro. Si lo dejás vacío, pasan todas.</div>
+      <div class="chips" data-chips="titulo_incluye" data-ph="Ej: analista, rrhh, people…"></div>
+    </div>
+    <div class="field">
+      <label>Descartar si aparece alguna de estas palabras</label>
+      <div class="hint">Por ejemplo niveles que no te interesan (junior, pasante) o tareas que no querés (payroll).</div>
+      <div class="chips" data-chips="excluir" data-ph="Ej: junior, pasante…"></div>
+    </div>
+    <div class="field" style="margin-bottom:0">
+      <label>Empresas a ignorar</label>
+      <div class="chips" data-chips="empresas_excluidas" data-ph="Nombre de la empresa…"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>3 · Dónde</h2>
+    <label class="check"><input type="checkbox" id="ubicOn"> <span>Filtrar por zona <span class="hint" style="display:block">Si lo desactivás, llegan ofertas de cualquier lugar.</span></span></label>
+    <div id="ubicBlock">
+      <div class="field">
+        <label>Zonas aceptadas</label>
+        <div class="hint">Tocá una zona para agregar todas sus localidades, o escribí una localidad y apretá Enter. <b>Fuera de estas zonas solo llegan ofertas remotas.</b></div>
+        <div class="presets" id="presets"></div>
+        <div class="chips" data-chips="lugares" data-ph="Ej: san isidro, córdoba…"></div>
+      </div>
+      <label class="check"><input type="checkbox" id="soloPais"> <span>Avisarme también las que dicen solo “Argentina” sin aclarar modalidad <span class="hint" style="display:block">Suelen ser remotas. Recomendado.</span></span></label>
+      <label class="check"><input type="checkbox" id="provVaga"> <span>Avisarme las que dicen solo “Provincia de Buenos Aires” <span class="hint" style="display:block">Llegan marcadas “zona a confirmar”: pueden quedar cerca o lejos.</span></span></label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>4 · Inglés</h2>
+    <label class="check"><input type="checkbox" id="ingOn"> <span>Filtrar según el nivel de inglés que piden</span></label>
+    <div id="ingBlock">
+      <div class="field">
+        <label for="ingNivel">Nivel máximo que puede pedir la oferta</label>
+        <div class="hint">Se descartan las que piden más. Las que no mencionan el inglés, o lo piden como “deseable”, llegan igual.</div>
+        <select id="ingNivel" style="max-width:320px;margin-top:6px"></select>
+      </div>
+      <label class="check"><input type="checkbox" id="ingAviso"> <span>Descartar avisos escritos enteramente en inglés <span class="hint" style="display:block">Casi siempre piden nivel avanzado.</span></span></label>
+    </div>
+  </div>
+
+  <div class="card">
+    <details class="adv">
+      <summary>Opciones avanzadas</summary>
+      <div class="field" style="margin-top:12px">
+        <label for="ventana">Mirar ofertas de los últimos … minutos</label>
+        <div class="hint">El programa corre cada 30 min. 60 cubre los retrasos de GitHub sin repetir avisos.</div>
+        <input type="number" id="ventana" min="30" max="1440" style="max-width:160px;margin-top:6px">
+      </div>
+      <div class="field">
+        <label for="paginas">Páginas de resultados por búsqueda</label>
+        <input type="number" id="paginas" min="1" max="5" style="max-width:160px">
+      </div>
+      <div class="field">
+        <label>Empresas en Greenhouse</label>
+        <div class="hint">Si una empresa publica en <code>boards.greenhouse.io/<b>nombre</b></code>, poné ese nombre.</div>
+        <div class="chips" data-chips="greenhouse" data-ph="nombre…"></div>
+      </div>
+      <div class="field" style="margin-bottom:0">
+        <label>Empresas en Lever</label>
+        <div class="hint">Si publica en <code>jobs.lever.co/<b>nombre</b></code>.</div>
+        <div class="chips" data-chips="lever" data-ph="nombre…"></div>
+      </div>
+    </details>
+  </div>
+
+  <div class="card" id="saveCard">
+    <h2>5 · Guardar en tu repositorio</h2>
+    <div class="status warn" id="cfgWarnings"></div>
+    <ol class="inner">
+      <li>Tocá <b>Copiar configuración</b>.</li>
+      <li>Tocá <b>Abrir config.yaml para editar</b> (se abre GitHub).</li>
+      <li>Hacé clic en el texto, seleccioná todo (<b>Ctrl+A</b>, o <b>Cmd+A</b> en Mac) y pegá (<b>Ctrl+V</b>).</li>
+      <li>Tocá el botón verde <b>Commit changes…</b> y de nuevo <b>Commit changes</b>.</li>
+    </ol>
+    <p class="small muted">Se aplica desde la próxima búsqueda (en menos de 30 min).</p>
+    <div class="row">
+      <button class="btn primary" id="cfgCopy" type="button">📋 Copiar configuración</button>
+      <a class="btn primary" data-repo-href="https://github.com/{repo}/edit/main/config.yaml" target="_blank" rel="noopener">✏️ Abrir config.yaml para editar ↗</a>
+      <button class="btn" id="cfgDownload" type="button">⬇️ Descargar</button>
+    </div>
+    <div class="status" id="cfgCopyStatus"></div>
+    <details style="margin-top:12px">
+      <summary class="small muted">Ver el texto generado</summary>
+      <pre class="yaml" id="yamlOut"></pre>
+    </details>
+  </div>
+</section>
+
+<!-- ============================ MI BUSCALIN ============================ -->
+<section class="tab" id="tab-mio" hidden>
+  <h1>Mi Buscalin</h1>
+  <p class="lead">Accesos directos para revisar y manejar tu instalación.</p>
+  <div class="card">
+    <label for="repoInput2">Mi repositorio</label>
+    <div class="repo-bar"><input type="text" id="repoInput2" placeholder="https://github.com/tu-usuario/mi-buscalin" autocomplete="off"></div>
+    <div class="status" id="repoStatus2"></div>
+    <div class="links">
+      <a class="btn" data-repo-href="https://github.com/{repo}/actions/workflows/buscar.yml" target="_blank" rel="noopener">📊 ¿Está funcionando? ↗</a>
+      <a class="btn" data-repo-href="https://github.com/{repo}/actions/workflows/buscar.yml" target="_blank" rel="noopener">▶️ Correr ahora ↗</a>
+      <button class="btn" data-goto="configurar" type="button">🎯 Cambiar qué busco</button>
+      <a class="btn" data-repo-href="https://github.com/{repo}/settings/secrets/actions" target="_blank" rel="noopener">🔑 Claves de Telegram ↗</a>
+      <a class="btn" href="https://github.com/settings/billing" target="_blank" rel="noopener">⏱️ Minutos usados ↗</a>
+      <a class="btn" data-repo-href="https://github.com/{repo}" target="_blank" rel="noopener">📁 Abrir repositorio ↗</a>
+    </div>
+  </div>
+  <div class="card">
+    <h2>¿Cómo sé si está funcionando?</h2>
+    <p>En <b>¿Está funcionando?</b> vas a ver una lista de búsquedas, una cada 30–45 minutos aproximadamente:</p>
+    <ul>
+      <li>✅ <b>verde</b>: buscó bien. Si había ofertas nuevas que encajan, te llegaron por Telegram.</li>
+      <li>❌ <b>rojo</b>: algo falló. Entrá a esa búsqueda para ver el error (suele ser una clave mal copiada).</li>
+    </ul>
+    <p>Para ver cuántas encontró: entrá a una búsqueda → <b>buscar</b> → paso <b>Run python main.py</b>. Al final dice <code>Total: 28 | a notificar: 2</code>.</p>
+  </div>
+  <div class="card">
+    <h2>Pausar o reanudar</h2>
+    <p>En <b>¿Está funcionando?</b>, tocá el botón <b>“…”</b> arriba a la derecha → <b>Disable workflow</b>. Para reanudar, el mismo lugar → <b>Enable workflow</b>.</p>
+  </div>
+</section>
+
+<!-- ============================ AYUDA ============================ -->
+<section class="tab" id="tab-ayuda" hidden>
+  <h1>Preguntas frecuentes</h1>
+  <div class="card faq">
+    <details><summary>¿Cuánto cuesta?</summary>
+      <p>Nada. GitHub regala 2.000 minutos por mes en repositorios privados y Buscalin usa unos 1.500. Si se acabaran, GitHub no cobra: solo pausa las búsquedas hasta el mes siguiente.</p></details>
+    <details><summary>No me llega ningún aviso. ¿Está roto?</summary>
+      <p>Probablemente no. Solo te avisa ofertas <b>nuevas</b> que pasan todos tus filtros, y hay horas (noches, fines de semana) en que se publica poco. Revisá en “Mi Buscalin” → “¿Está funcionando?” que las búsquedas terminen en ✅. Si querés recibir más, aflojá filtros en “Qué buscar”.</p></details>
+    <details><summary>Me llegan ofertas que no me sirven</summary>
+      <p>Agregá palabras en “Descartar si aparece…” o ajustá “El título tiene que tener…”. Guardá la configuración y listo.</p></details>
+    <details><summary>¿Usa mi cuenta de LinkedIn? ¿Me pueden bloquear?</summary>
+      <p>No usa ninguna cuenta: lee las ofertas públicas, como cualquier persona sin iniciar sesión. Tu cuenta de LinkedIn no corre ningún riesgo.</p></details>
+    <details><summary>¿Quién puede ver lo que busco?</summary>
+      <p>Si tu repositorio es <b>privado</b>, solo vos. Las claves de Telegram quedan guardadas como secretos y no se ven nunca, ni siquiera para vos.</p></details>
+    <details><summary>¿Puedo hacer mi repositorio público?</summary>
+      <p>Sí, y así los minutos son ilimitados. Pero cualquiera podría ver qué buscás, y GitHub apaga las búsquedas automáticas de repositorios públicos que pasan 60 días sin cambios (se reactivan desde Actions).</p></details>
+    <details><summary>¿Cómo cambio el token o el chat de Telegram?</summary>
+      <p>En “Mi Buscalin” → “Claves de Telegram”, tocá el lápiz del secreto y pegá el valor nuevo. Si alguien vio tu token, generá uno nuevo mandando <code>/revoke</code> a @BotFather.</p></details>
+    <details><summary>¿Por qué a veces tarda más de 30 minutos?</summary>
+      <p>GitHub a veces demora las tareas programadas entre 5 y 15 minutos cuando está con mucha carga. Por eso cada búsqueda mira la última hora: no se pierde ninguna oferta y tampoco se repiten.</p></details>
+    <details><summary>¿Detecta siempre bien la modalidad y el inglés?</summary>
+      <p>Lo deduce leyendo la descripción de la oferta, así que acierta en la gran mayoría de los casos pero no en todos. Cuando no está claro, prefiere avisarte (marcado como “a confirmar”) antes que perderse una oferta.</p></details>
+  </div>
+</section>
+
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js"></script>
+<script src="logica.js"></script>
+<script>
+(function () {
+  "use strict";
+  // Repositorio plantilla desde el que se crean las copias
+  const TEMPLATE_REPO = "danielorti-gh/buscalin-plantilla";
+  const B = window.Buscalin;
+  const $ = (s, el) => (el || document).querySelector(s);
+  const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
+
+  // ---------- almacenamiento local (solo comodidad; la página funciona sin él) ----------
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem("buscalin:" + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem("buscalin:" + k, JSON.stringify(v)); } catch (e) {} },
+  };
+
+  function status(el, tipo, html) { el.className = "status " + (tipo || ""); el.innerHTML = html || ""; }
+  function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+
+  // ---------- tema ----------
+  (function () {
+    const t = store.get("tema", null);
+    if (t) document.documentElement.setAttribute("data-theme", t);
+    $("#themeBtn").addEventListener("click", () => {
+      const actual = document.documentElement.getAttribute("data-theme") ||
+        (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      const nuevo = actual === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", nuevo);
+      store.set("tema", nuevo);
+    });
+  })();
+
+  // ---------- pestañas ----------
+  const TABS = ["inicio", "instalar", "configurar", "mio", "ayuda"];
+  function irA(tab, scroll) {
+    if (!TABS.includes(tab)) tab = "inicio";
+    $$("nav.tabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === tab)));
+    TABS.forEach((t) => { $("#tab-" + t).hidden = t !== tab; });
+    if (location.hash !== "#" + tab) history.replaceState(null, "", "#" + tab);
+    if (scroll !== false) window.scrollTo(0, 0);
+  }
+  $$("nav.tabs button").forEach((b) => b.addEventListener("click", () => irA(b.dataset.tab)));
+  document.addEventListener("click", (e) => {
+    const g = e.target.closest("[data-goto]");
+    if (g) { e.preventDefault(); irA(g.dataset.goto); }
+  });
+  window.addEventListener("hashchange", () => irA(location.hash.slice(1)));
+
+  // ---------- repositorio ----------
+  $("#templateLink").href = `https://github.com/${TEMPLATE_REPO}/generate`;
+  let repo = store.get("repo", "");
+  function pintarRepo() {
+    $$("[data-repo-href]").forEach((a) => {
+      if (repo) { a.href = a.dataset.repoHref.replace("{repo}", repo); a.removeAttribute("aria-disabled"); a.title = ""; }
+      else { a.removeAttribute("href"); a.setAttribute("aria-disabled", "true"); a.title = "Primero indicá tu repositorio"; }
+    });
+    ["#repoInput", "#repoInput2"].forEach((id) => { if (document.activeElement !== $(id)) $(id).value = repo ? "https://github.com/" + repo : ""; });
+    ["#repoStatus", "#repoStatus2"].forEach((id) => {
+      status($(id), repo ? "ok" : "", repo ? `✔️ Usando <b>${esc(repo)}</b>` : "");
+    });
+  }
+  ["#repoInput", "#repoInput2"].forEach((id) => {
+    $(id).addEventListener("input", (e) => {
+      const r = B.parseRepo(e.target.value);
+      if (r || !e.target.value.trim()) { repo = r; store.set("repo", repo); pintarRepo(); }
+      else status($(id === "#repoInput" ? "#repoStatus" : "#repoStatus2"), "warn", "Pegá la dirección completa, por ejemplo https://github.com/tu-usuario/mi-buscalin");
+    });
+  });
+
+  // ---------- Telegram (se habla directo con Telegram desde el navegador) ----------
+  let token = "", chatId = "";
+  async function tg(metodo, params) {
+    const qs = params ? "?" + new URLSearchParams(params).toString() : "";
+    const r = await fetch(`https://api.telegram.org/bot${encodeURIComponent(token).replace(/%3A/gi, ":")}/${metodo}${qs}`);
+    return r.json();
+  }
+  $("#tokenShow").addEventListener("click", () => {
+    const i = $("#tokenInput"); i.type = i.type === "password" ? "text" : "password";
+  });
+  $("#tokenCheck").addEventListener("click", async () => {
+    token = $("#tokenInput").value.trim();
+    const st = $("#tokenStatus");
+    if (!/^\d+:[\w-]{20,}$/.test(token)) { status(st, "err", "Eso no parece un token. Debería verse como <code>7123456789:AAHk3x…</code>"); return; }
+    status(st, "", "Verificando…"); st.className = "status warn";
+    try {
+      const r = await tg("getMe");
+      if (!r.ok) throw new Error(r.description || "token inválido");
+      status(st, "ok", `✔️ Token correcto. Tu bot es <b>@${esc(r.result.username)}</b> (${esc(r.result.first_name)}).`);
+      $("#botLink").href = "https://t.me/" + r.result.username;
+      $("#chatBlock").hidden = false;
+      $("#secToken").value = token;
+    } catch (e) {
+      status(st, "err", "Telegram no aceptó ese token. Revisá que esté completo (sin espacios). Detalle: " + esc(e.message));
+    }
+  });
+  $("#chatFind").addEventListener("click", async () => {
+    const st = $("#chatStatus"); $("#chatList").innerHTML = "";
+    status(st, "warn", "Buscando…");
+    try {
+      const r = await tg("getUpdates");
+      if (!r.ok) throw new Error(r.description || "error");
+      const chats = new Map();
+      r.result.forEach((u) => {
+        const m = u.message || u.edited_message || u.my_chat_member || u.channel_post;
+        if (m && m.chat) chats.set(m.chat.id, m.chat);
+      });
+      if (!chats.size) { status(st, "warn", "Todavía no veo mensajes. Escribile “hola” a tu bot, esperá unos segundos y volvé a tocar el botón."); return; }
+      status(st, "ok", chats.size === 1 ? "✔️ Encontré tu chat." : "Encontré varios chats. Elegí dónde querés recibir los avisos:");
+      const lista = $("#chatList");
+      Array.from(chats.values()).forEach((c, i) => {
+        const nombre = [c.first_name, c.last_name].filter(Boolean).join(" ") || c.title || c.username || "Chat";
+        const id = "chat_" + i;
+        lista.insertAdjacentHTML("beforeend",
+          `<label class="check"><input type="radio" name="chatpick" id="${id}" value="${esc(c.id)}" ${i === 0 ? "checked" : ""}>
+           <span><b>${esc(nombre)}</b> <span class="hint" style="display:inline">· id ${esc(c.id)}</span></span></label>`);
+      });
+      const elegir = () => { chatId = $('input[name="chatpick"]:checked').value; $("#secChat").value = chatId; };
+      $$('input[name="chatpick"]').forEach((r) => r.addEventListener("change", elegir));
+      elegir();
+      $("#testBlock").hidden = false;
+    } catch (e) {
+      status(st, "err", "No pude consultar a Telegram: " + esc(e.message));
+    }
+  });
+  $("#tgTest").addEventListener("click", async () => {
+    const st = $("#testStatus");
+    try {
+      const r = await tg("sendMessage", { chat_id: chatId, text: "✅ ¡Hola! Soy tu Buscalin. Acá te van a llegar las ofertas nuevas." });
+      if (!r.ok) throw new Error(r.description);
+      status(st, "ok", "✔️ Enviado. Fijate en Telegram. Ahora seguí con el paso 3.");
+    } catch (e) { status(st, "err", "No se pudo enviar: " + esc(e.message)); }
+  });
+
+  // ---------- copiar ----------
+  async function copiar(texto) {
+    try { await navigator.clipboard.writeText(texto); return true; }
+    catch (e) {
+      const t = document.createElement("textarea"); t.value = texto; document.body.appendChild(t); t.select();
+      let ok = false; try { ok = document.execCommand("copy"); } catch (e2) {} t.remove(); return ok;
+    }
+  }
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-copy]"); if (!b) return;
+    const v = $(b.dataset.copy).value; if (!v) return;
+    const antes = b.textContent; b.textContent = (await copiar(v)) ? "¡Copiado!" : "Copialo a mano";
+    setTimeout(() => { b.textContent = antes; }, 1500);
+  });
+
+  // ---------- configuración ----------
+  let cfg = store.get("cfg", null) || ejemplo();
+  function ejemplo() {
+    const c = B.configVacia();
+    c.busquedas = [{ terminos: ["analista administrativo", "asistente administrativo"], ubicacion: "Buenos Aires, Argentina" }];
+    c.excluir = ["pasante", "pasantia", "trainee"];
+    c.lugares = B.CABA.slice();
+    return c;
+  }
+  function guardar() { store.set("cfg", cfg); renderSalida(); }
+
+  // chips: lista de palabras editable
+  function montarChips(el, getLista, setLista, ph) {
+    function render() {
+      const lista = getLista();
+      el.innerHTML = lista.map((t, i) => `<span class="chip">${esc(t)}<button type="button" aria-label="Quitar ${esc(t)}" data-i="${i}">×</button></span>`).join("") +
+        `<input type="text" placeholder="${esc(lista.length ? "Agregar…" : ph)}" aria-label="Agregar palabra">`;
+      const inp = $("input", el);
+      inp.addEventListener("keydown", (e) => {
+        if ((e.key === "Enter" || e.key === ",") && inp.value.trim()) {
+          e.preventDefault(); agregar(inp.value);
+        } else if (e.key === "Backspace" && !inp.value && getLista().length) {
+          setLista(getLista().slice(0, -1)); render(); guardar(); $("input", el).focus();
+        }
+      });
+      inp.addEventListener("blur", () => { if (inp.value.trim()) agregar(inp.value, true); });
+      inp.addEventListener("paste", (e) => {
+        const t = (e.clipboardData || window.clipboardData).getData("text");
+        if (/[,\n]/.test(t)) { e.preventDefault(); agregar(t); }
+      });
+    }
+    function agregar(texto, sinFoco) {
+      const nuevos = texto.split(/[,\n]/).map((s) => s.trim()).filter(Boolean);
+      const actual = getLista();
+      const ya = new Set(actual.map(B.norm));
+      nuevos.forEach((n) => { if (!ya.has(B.norm(n))) { actual.push(n); ya.add(B.norm(n)); } });
+      setLista(actual); render(); guardar();
+      if (!sinFoco) $("input", el).focus();
+    }
+    el.addEventListener("click", (e) => {
+      const x = e.target.closest("button[data-i]");
+      if (x) { const l = getLista(); l.splice(Number(x.dataset.i), 1); setLista(l); render(); guardar(); return; }
+      if (e.target === el) $("input", el).focus();
+    });
+    render();
+    return render;
+  }
+
+  const SUGERENCIAS_LUGAR = ["Buenos Aires, Argentina", "Argentina", "Córdoba, Argentina", "Rosario, Santa Fe, Argentina", "Mendoza, Argentina", "América Latina"];
+  function renderBusquedas() {
+    const cont = $("#searches");
+    cont.innerHTML = "";
+    if (!cfg.busquedas.length) cfg.busquedas.push({ terminos: [], ubicacion: "Argentina" });
+    cfg.busquedas.forEach((b, i) => {
+      const card = document.createElement("div");
+      card.className = "search-card";
+      card.innerHTML = `
+        <div class="head"><h3>Búsqueda ${i + 1}</h3>
+          ${cfg.busquedas.length > 1 ? `<button class="btn small" type="button" data-del="${i}">Quitar</button>` : ""}</div>
+        <div class="field"><label>Puestos</label><div class="chips"></div></div>
+        <div class="field" style="margin-bottom:0"><label for="ub${i}">Dónde buscar en LinkedIn</label>
+          <input type="text" id="ub${i}" list="lugaresSug" value="${esc(b.ubicacion)}" placeholder="Ej: Buenos Aires, Argentina"></div>`;
+      cont.appendChild(card);
+      montarChips($(".chips", card), () => b.terminos, (l) => { b.terminos = l; }, "Ej: analista de recursos humanos");
+      $("input#ub" + i, card).addEventListener("input", (e) => { b.ubicacion = e.target.value; guardar(); });
+      const del = $("[data-del]", card);
+      if (del) del.addEventListener("click", () => { cfg.busquedas.splice(i, 1); renderBusquedas(); guardar(); });
+    });
+    if (!$("#lugaresSug")) {
+      document.body.insertAdjacentHTML("beforeend", `<datalist id="lugaresSug">${SUGERENCIAS_LUGAR.map((s) => `<option value="${esc(s)}">`).join("")}</datalist>`);
+    }
+  }
+  $("#addSearch").addEventListener("click", () => {
+    cfg.busquedas.push({ terminos: [], ubicacion: "Buenos Aires, Argentina" });
+    renderBusquedas(); guardar();
+    const cards = $$("#searches .search-card"); $("input", $(".chips", cards[cards.length - 1])).focus();
+  });
+
+  const rendersChips = {};
+  function montarFormulario() {
+    renderBusquedas();
+    $$("[data-chips]").forEach((el) => {
+      const k = el.dataset.chips;
+      rendersChips[k] = montarChips(el, () => cfg[k], (l) => { cfg[k] = l; }, el.dataset.ph || "");
+    });
+    // presets de zonas
+    $("#presets").innerHTML = Object.keys(B.PRESETS).map((z) => `<button class="btn small" type="button" data-preset="${esc(z)}">＋ ${esc(z)}</button>`).join("") +
+      `<button class="btn small" type="button" data-preset="">Quitar todas</button>`;
+    $$("#presets [data-preset]").forEach((b) => b.addEventListener("click", () => {
+      const z = b.dataset.preset;
+      if (!z) cfg.lugares = [];
+      else {
+        const ya = new Set(cfg.lugares.map(B.norm));
+        B.PRESETS[z].forEach((l) => { if (!ya.has(B.norm(l))) cfg.lugares.push(l); });
+      }
+      rendersChips.lugares(); guardar();
+    }));
+    $("#ingNivel").innerHTML = B.NIVELES.map((n) => `<option value="${n.codigo}">${esc(n.texto)}</option>`).join("");
+    const bind = (sel, get, set, ev) => { const el = $(sel); get(el); el.addEventListener(ev || "change", () => { set(el); syncVis(); guardar(); }); };
+    bind("#ubicOn", (el) => { el.checked = cfg.filtrar_ubicacion; }, (el) => { cfg.filtrar_ubicacion = el.checked; });
+    bind("#soloPais", (el) => { el.checked = cfg.aceptar_solo_pais; }, (el) => { cfg.aceptar_solo_pais = el.checked; });
+    bind("#provVaga", (el) => { el.checked = cfg.aceptar_provincia_vaga; }, (el) => { cfg.aceptar_provincia_vaga = el.checked; });
+    bind("#ingOn", (el) => { el.checked = cfg.ingles.activo; }, (el) => { cfg.ingles.activo = el.checked; });
+    bind("#ingNivel", (el) => { el.value = cfg.ingles.nivel_maximo; }, (el) => { cfg.ingles.nivel_maximo = el.value; });
+    bind("#ingAviso", (el) => { el.checked = cfg.ingles.descartar_avisos_en_ingles; }, (el) => { cfg.ingles.descartar_avisos_en_ingles = el.checked; });
+    bind("#ventana", (el) => { el.value = cfg.ventana_minutos; }, (el) => { cfg.ventana_minutos = Number(el.value) || 60; }, "input");
+    bind("#paginas", (el) => { el.value = cfg.max_paginas; }, (el) => { cfg.max_paginas = Number(el.value) || 3; }, "input");
+    syncVis();
+    renderSalida();
+  }
+  function syncVis() {
+    $("#ubicBlock").style.display = cfg.filtrar_ubicacion ? "" : "none";
+    $("#ingBlock").style.display = cfg.ingles.activo ? "" : "none";
+  }
+  function renderSalida() {
+    $("#yamlOut").textContent = B.aYaml(cfg);
+    const av = B.avisos(cfg);
+    status($("#cfgWarnings"), "warn", av.map((a) => "⚠️ " + esc(a)).join("<br>"));
+  }
+
+  $("#cfgCopy").addEventListener("click", async () => {
+    const ok = await copiar(B.aYaml(cfg));
+    status($("#cfgCopyStatus"), ok ? "ok" : "err", ok ? "✔️ Copiada. Ahora abrí config.yaml y pegala reemplazando todo." : "No se pudo copiar. Abrí “Ver el texto generado” y copialo a mano.");
+  });
+  $("#cfgDownload").addEventListener("click", () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([B.aYaml(cfg)], { type: "text/yaml" }));
+    a.download = "config.yaml"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  $("#cfgLoad").addEventListener("click", () => {
+    const st = $("#cfgLoadStatus");
+    try {
+      if (!window.jsyaml) throw new Error("no se pudo cargar el lector de configuración (revisá tu conexión)");
+      const obj = window.jsyaml.load($("#cfgPaste").value);
+      if (!obj || typeof obj !== "object" || !("linkedin" in obj || "filtros" in obj)) throw new Error("no parece un config.yaml de Buscalin");
+      cfg = B.desdeObjeto(obj);
+      store.set("cfg", cfg);
+      montarFormulario();
+      status(st, "ok", "✔️ Configuración cargada. Revisá y modificá lo que quieras.");
+    } catch (e) { status(st, "err", "No pude leerla: " + esc(e.message)); }
+  });
+  $("#cfgReset").addEventListener("click", () => {
+    cfg = B.configVacia();
+    cfg.busquedas = [{ terminos: [], ubicacion: "Buenos Aires, Argentina" }];
+    store.set("cfg", cfg);
+    montarFormulario();
+    status($("#cfgLoadStatus"), "ok", "Formulario vacío. ¡A completar!");
+  });
+
+  // ---------- inicio ----------
+  pintarRepo();
+  montarFormulario();
+  irA(location.hash.slice(1) || "inicio", false);
+})();
+</script>
+</body>
+</html>

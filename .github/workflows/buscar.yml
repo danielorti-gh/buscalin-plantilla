@@ -1,0 +1,63 @@
+name: Buscar ofertas
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"   # cada 30 min (GitHub puede retrasarlo 5-15 min)
+  workflow_dispatch:           # botón "Run workflow" para correrlo a mano
+
+concurrency:
+  group: buscalin
+  cancel-in-progress: false
+
+jobs:
+  buscar:
+    # La plantilla pública no busca: solo las copias de cada persona
+    if: github.repository != 'danielorti-gh/buscalin-plantilla'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Si todavía no se cargaron las claves de Telegram, no hace nada (y no falla)
+      - name: Verificar configuración
+        id: check
+        env:
+          TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -z "$TOKEN" ] || [ -z "$CHAT" ]; then
+            echo "::warning::Faltan los secretos TELEGRAM_BOT_TOKEN y/o TELEGRAM_CHAT_ID. Ver el panel de instalación."
+            echo "listo=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "listo=si" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.listo == 'si'
+
+      - uses: actions/setup-python@v5
+        if: steps.check.outputs.listo == 'si'
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+        if: steps.check.outputs.listo == 'si'
+
+      # Recupera el registro de ofertas ya enviadas
+      - uses: actions/cache/restore@v4
+        if: steps.check.outputs.listo == 'si'
+        with:
+          path: data
+          key: vistos-${{ github.run_id }}
+          restore-keys: vistos-
+
+      - run: python main.py
+        if: steps.check.outputs.listo == 'si'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+
+      - uses: actions/cache/save@v4
+        if: always() && steps.check.outputs.listo == 'si'
+        with:
+          path: data
+          key: vistos-${{ github.run_id }}
